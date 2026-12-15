@@ -1,0 +1,6 @@
+{
+  "name": "韓國食味誌 · Hansik Atlas",
+  "description": "探索首爾與韓國各地正宗美食餐廳，提供 Google 地圖即時路線指引、用戶真實評分評論、各店特色菜單介紹與社群美食攝影分享。",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

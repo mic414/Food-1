@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "Review": {
+      "title": "Review",
+      "description": "User-submitted authentic rating and dining review for a Korean restaurant identified by Google Place ID.",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5"
+        },
+        "recommendedDish": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "visitPeriod": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeId",
+        "restaurantName",
+        "authorId",
+        "authorName",
+        "authorPhotoUrl",
+        "rating",
+        "recommendedDish",
+        "comment",
+        "visitPeriod",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedPhoto": {
+      "title": "SharedPhoto",
+      "description": "User-shared culinary photograph associated with a Korean restaurant.",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "dishName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180000
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeId",
+        "restaurantName",
+        "dishName",
+        "caption",
+        "photoUrl",
+        "authorId",
+        "authorName",
+        "likesCount",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "PhotoLike": {
+      "title": "PhotoLike",
+      "description": "Records a single user like on a shared photo to prevent duplicate likes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "MenuHighlight": {
+      "title": "MenuHighlight",
+      "description": "Community-contributed signature dish entry for a Korean restaurant.",
+      "type": "object",
+      "properties": {
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "dishName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "koreanName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "priceKrw": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "spiceLevel": {
+          "type": "string",
+          "enum": ["不辣", "微辣", "中辣", "大辣"]
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeId",
+        "restaurantName",
+        "dishName",
+        "koreanName",
+        "priceKrw",
+        "description",
+        "spiceLevel",
+        "authorId",
+        "authorName",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and saved restaurant bookmarks.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "favoritePlaceIds": {
+          "type": "array",
+          "description": "List of saved Google Place IDs (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "favoritePlaceIds", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Publicly readable restaurant reviews authored by verified users."
+    },
+    "/shared_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/SharedPhoto" },
+      "description": "Publicly readable food photography shared by users."
+    },
+    "/shared_photos/{photoId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PhotoLike" },
+      "description": "Per-user like marker enforcing atomic likesCount updates."
+    },
+    "/menu_highlights/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuHighlight" },
+      "description": "Publicly readable community-curated signature dishes per restaurant."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and saved restaurant bookmarks."
+    }
+  }
+}

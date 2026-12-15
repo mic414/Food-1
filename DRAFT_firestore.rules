@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'placeId', 'restaurantName', 'authorId', 'authorName', 'authorPhotoUrl',
+          'rating', 'recommendedDish', 'comment', 'visitPeriod', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId', 'restaurantName', 'authorId', 'authorName', 'authorPhotoUrl',
+          'rating', 'recommendedDish', 'comment', 'visitPeriod', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.placeId)
+        && data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 140
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 500
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.recommendedDish is string && data.recommendedDish.size() <= 100
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1200
+        && data.visitPeriod is string && data.visitPeriod.size() <= 40
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedPhoto(data) {
+      return data.keys().hasAll([
+          'placeId', 'restaurantName', 'dishName', 'caption', 'photoUrl',
+          'authorId', 'authorName', 'likesCount', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId', 'restaurantName', 'dishName', 'caption', 'photoUrl',
+          'authorId', 'authorName', 'likesCount', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.placeId)
+        && data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 140
+        && data.dishName is string && data.dishName.size() >= 1 && data.dishName.size() <= 100
+        && data.caption is string && data.caption.size() <= 400
+        && data.photoUrl is string && data.photoUrl.size() >= 5 && data.photoUrl.size() <= 180000
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.likesCount is int && data.likesCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPhotoLike(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMenuHighlight(data) {
+      return data.keys().hasAll([
+          'placeId', 'restaurantName', 'dishName', 'koreanName', 'priceKrw',
+          'description', 'spiceLevel', 'authorId', 'authorName', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'placeId', 'restaurantName', 'dishName', 'koreanName', 'priceKrw',
+          'description', 'spiceLevel', 'authorId', 'authorName', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.placeId)
+        && data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 140
+        && data.dishName is string && data.dishName.size() >= 1 && data.dishName.size() <= 100
+        && data.koreanName is string && data.koreanName.size() <= 100
+        && data.priceKrw is string && data.priceKrw.size() <= 40
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.spiceLevel in ['不辣', '微辣', '中辣', '大辣']
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'favoritePlaceIds', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'favoritePlaceIds', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.favoritePlaceIds is list && data.favoritePlaceIds.size() <= 50
+        && (data.favoritePlaceIds.size() == 0 || (data.favoritePlaceIds[0] is string && data.favoritePlaceIds[0].size() <= 128))
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().placeId == existing().placeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'recommendedDish', 'comment', 'visitPeriod', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    match /shared_photos/{photoId} {
+      allow get: if isValidId(photoId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(photoId)
+        && isValidSharedPhoto(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(photoId)
+        && isValidSharedPhoto(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().placeId == existing().placeId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dishName', 'caption'])
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && incoming().likesCount == existing().likesCount + 1
+            && !exists(/databases/$(database)/documents/shared_photos/$(photoId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/shared_photos/$(photoId)/likes/$(request.auth.uid))
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().likesCount >= 0
+            && exists(/databases/$(database)/documents/shared_photos/$(photoId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/shared_photos/$(photoId)/likes/$(request.auth.uid))
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(photoId)
+        && existing().authorId == request.auth.uid;
+
+      match /likes/{likeUserId} {
+        allow get: if isValidId(photoId) && isValidId(likeUserId) && isSignedIn() && likeUserId == request.auth.uid;
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(photoId)
+          && isValidId(likeUserId)
+          && likeUserId == request.auth.uid
+          && isValidPhotoLike(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/shared_photos/$(photoId))
+          && getAfter(/databases/$(database)/documents/shared_photos/$(photoId)).data.likesCount == get(/databases/$(database)/documents/shared_photos/$(photoId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(photoId)
+          && isValidId(likeUserId)
+          && likeUserId == request.auth.uid
+          && exists(/databases/$(database)/documents/shared_photos/$(photoId))
+          && getAfter(/databases/$(database)/documents/shared_photos/$(photoId)).data.likesCount == get(/databases/$(database)/documents/shared_photos/$(photoId)).data.likesCount - 1;
+      }
+    }
+
+    match /menu_highlights/{itemId} {
+      allow get: if isValidId(itemId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidMenuHighlight(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'favoritePlaceIds', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
